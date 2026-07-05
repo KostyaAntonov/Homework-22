@@ -17,9 +17,11 @@
         <p><small class="text-muted">
             Добавлен: {{ product.created_at|date:"d.m.Y H:i" }}
         </small></p>
-        <a href="{% url 'catalog:home' %}" class="btn btn-secondary mt-3">
-            ← Назад к каталогу
-        </a>
+        <div class="d-flex gap-2 mt-3">
+            <a href="{% url 'catalog:home' %}" class="btn btn-secondary">← Назад к каталогу</a>
+            <a href="{% url 'catalog:product_update' product.pk %}" class="btn btn-warning">Редактировать</a>
+            <a href="{% url 'catalog:product_delete' product.pk %}" class="btn btn-danger">Удалить</a>
+        </div>
     </div>
 </div>
 {% endblock %}

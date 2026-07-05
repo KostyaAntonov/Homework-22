@@ -7,6 +7,7 @@
     <h1 class="display-4">Skystore</h1>
     <p class="lead">Skystore - это отличный вариант хранения ваших плагинов и примеров кода, который вы бы хотели
         продать</p>
+    <a href="{% url 'catalog:product_create' %}" class="btn btn-success btn-lg">Создать продукт</a>
 </div>
 
 <div class="row text-center">
@@ -24,10 +25,10 @@
                 <p class="card-text">{{ product.description|truncatechars:100 }}</p>
                 <ul class="list-unstyled mt-3 mb-4 text-start m-3">
                     <li>- Категория: {{ product.category.name }}</li>
-                    <li>- Неограниченная лицензия</li>
-                    <li>- Поддержка</li>
                 </ul>
                 <a href="{% url 'catalog:product_detail' product.pk %}" class="btn btn-lg btn-block btn-outline-primary">Подробнее</a>
+                <a href="{% url 'catalog:product_update' product.pk %}" class="btn btn-warning btn-sm">Редактировать</a>
+                <a href="{% url 'catalog:product_delete' product.pk %}" class="btn btn-danger btn-sm">Удалить</a>
             </div>
         </div>
     </div>
