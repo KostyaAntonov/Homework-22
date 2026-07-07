@@ -14,13 +14,31 @@
         <p class="lead"><strong>Цена: {{ product.price }} ₽</strong></p>
         <p>{{ product.description }}</p>
         <p><strong>Категория:</strong> {{ product.category.name }}</p>
+        <p><strong>Владелец:</strong> {{ product.owner.username }}</p>
+        <p><strong>Статус:</strong>
+            {% if product.is_published %}
+                <span class="badge bg-success">Опубликован</span>
+            {% else %}
+                <span class="badge bg-secondary">Не опубликован</span>
+            {% endif %}
+        </p>
         <p><small class="text-muted">
             Добавлен: {{ product.created_at|date:"d.m.Y H:i" }}
         </small></p>
         <div class="d-flex gap-2 mt-3">
             <a href="{% url 'catalog:home' %}" class="btn btn-secondary">← Назад к каталогу</a>
-            <a href="{% url 'catalog:product_update' product.pk %}" class="btn btn-warning">Редактировать</a>
-            <a href="{% url 'catalog:product_delete' product.pk %}" class="btn btn-danger">Удалить</a>
+            {% if user == product.owner or perms.catalog.can_unpublish_product %}
+                <a href="{% url 'catalog:product_update' product.pk %}" class="btn btn-warning">Редактировать</a>
+            {% endif %}
+            {% if user == product.owner or perms.catalog.delete_product %}
+                <a href="{% url 'catalog:product_delete' product.pk %}" class="btn btn-danger">Удалить</a>
+            {% endif %}
+            {% if perms.catalog.can_unpublish_product and product.is_published %}
+                <form method="post" action="{% url 'catalog:product_unpublish' product.pk %}" class="d-inline">
+                    {% csrf_token %}
+                    <button type="submit" class="btn btn-outline-danger">Снять с публикации</button>
+                </form>
+            {% endif %}
         </div>
     </div>
 </div>
