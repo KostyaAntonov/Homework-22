@@ -144,3 +144,15 @@ LOGOUT_REDIRECT_URL = 'catalog:home'
 
 # Настройка email для тестирования (письма выводятся в консоль)
 EMAIL_BACKEND = 'django.core.mail.backends.console.EmailBackend'
+
+# Настройка Redis для кэширования
+CACHES = {
+    'default': {
+        'BACKEND': 'django_redis.cache.RedisCache',
+        'LOCATION': 'redis://127.0.0.1:6379/0',
+        'OPTIONS': {
+            'CLIENT_CLASS': 'django_redis.client.DefaultClient',
+        },
+        'TIMEOUT': 300,  # 5 минут по умолчанию
+    }
+}

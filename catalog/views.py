@@ -1,10 +1,14 @@
 from django.contrib.auth.mixins import LoginRequiredMixin, UserPassesTestMixin
 from django.views.generic import ListView, DetailView, CreateView, UpdateView, DeleteView, FormView, View
+from django.views.decorators.cache import cache_page
+from django.utils.decorators import method_decorator
 from django.urls import reverse_lazy
 from django.shortcuts import get_object_or_404, redirect
-from .models import Product
+from django.core.cache import cache
+from .models import Product, Category
 from .forms import ContactForm, ProductForm
 from .constants import FORBIDDEN_WORDS
+from .services import get_products_by_category
 
 
 class HomeView(ListView):
@@ -13,10 +17,21 @@ class HomeView(ListView):
     context_object_name = 'products'
 
     def get_queryset(self):
-        # Показываем только опубликованные продукты
-        return Product.objects.filter(is_published=True)
+        # Низкоуровневое кэширование списка продуктов
+        cache_key = 'home_products_list'
+        products = cache.get(cache_key)
+
+        if products is None:
+            products = list(
+                Product.objects.filter(is_published=True)
+                .select_related('category', 'owner')
+            )
+            cache.set(cache_key, products, timeout=300)
+
+        return products
 
 
+@method_decorator(cache_page(60 * 15), name='dispatch')  # Кэш на 15 минут
 class ProductDetailView(DetailView):
     model = Product
     template_name = 'product_detail.html'
@@ -31,7 +46,6 @@ class ProductCreateView(LoginRequiredMixin, CreateView):
     login_url = 'users:login'
 
     def form_valid(self, form):
-        # Автоматически заполняем owner текущим пользователем
         form.instance.owner = self.request.user
         return super().form_valid(form)
 
@@ -43,7 +57,6 @@ class ProductUpdateView(LoginRequiredMixin, UserPassesTestMixin, UpdateView):
     login_url = 'users:login'
 
     def test_func(self):
-        # Только владелец или модератор может редактировать
         product = self.get_object()
         return self.request.user == product.owner or self.request.user.has_perm('catalog.can_unpublish_product')
 
@@ -58,13 +71,11 @@ class ProductDeleteView(LoginRequiredMixin, UserPassesTestMixin, DeleteView):
     login_url = 'users:login'
 
     def test_func(self):
-        # Только владелец или модератор может удалять
         product = self.get_object()
         return self.request.user == product.owner or self.request.user.has_perm('catalog.delete_product')
 
 
 class ProductUnpublishView(LoginRequiredMixin, UserPassesTestMixin, View):
-    """Представление для отмены публикации продукта (только для модераторов)"""
     login_url = 'users:login'
 
     def test_func(self):
@@ -75,6 +86,20 @@ class ProductUnpublishView(LoginRequiredMixin, UserPassesTestMixin, View):
         product.is_published = False
         product.save()
         return redirect('catalog:product_detail', pk=pk)
+
+
+class ProductsByCategoryView(ListView):
+    template_name = 'catalog/products_by_category.html'
+    context_object_name = 'products'
+
+    def get_queryset(self):
+        self.category = get_object_or_404(Category, pk=self.kwargs['category_id'])
+        return get_products_by_category(self.category.pk)
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        context['category'] = self.category
+        return context
 
 
 class ContactsView(FormView):
